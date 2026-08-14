@@ -6,6 +6,7 @@
   "description": "A personal concert archive and tour-merch designer.",
   "scripts": {
     "dev": "vite",
+    "dev:proxy": "wrangler dev --config proxy/wrangler.toml --port 8787 --local",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",

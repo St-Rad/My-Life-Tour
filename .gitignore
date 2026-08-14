@@ -39,3 +39,7 @@ dist/
 
 # Test coverage
 coverage/
+
+# Local worker secrets
+.dev.vars
+proxy/.dev.vars
