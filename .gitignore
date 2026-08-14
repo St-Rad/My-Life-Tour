@@ -29,3 +29,13 @@ yarn-error.log*
 # Build output (in case a bundler gets added later)
 dist/
 build/
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.wrangler/
+
+# Test coverage
+coverage/

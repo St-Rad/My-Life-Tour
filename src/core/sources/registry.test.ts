@@ -1,0 +1,127 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { ConcertSource, ShowCandidate } from '../types.js';
+import { SourceError } from '../types.js';
+import { createRegistry, searchWithFallback } from './registry.js';
+
+function candidate(artist: string): ShowCandidate {
+  return {
+    date: '2023-06-14',
+    artist,
+    tour: '',
+    venue: 'Nationwide Arena',
+    city: 'Columbus, OH',
+    setlist: [],
+    provenance: {
+      sourceId: 'test',
+      sourceName: 'Test',
+      sourceUrl: null,
+      retrievedAt: '2026-08-14T00:00:00.000Z',
+    },
+  };
+}
+
+function stub(
+  id: string,
+  commercialUseAllowed: boolean,
+  search: ConcertSource['search'],
+): ConcertSource {
+  return { id, name: id, commercialUseAllowed, search };
+}
+
+describe('createRegistry', () => {
+  it('includes every source for a non-commercial build', () => {
+    const registry = createRegistry([
+      stub('setlistfm', false, async () => []),
+      stub('musicbrainz', true, async () => []),
+    ]);
+    expect(registry.map((s) => s.id)).toEqual(['setlistfm', 'musicbrainz']);
+  });
+
+  it('excludes non-commercial sources from a commercial build', () => {
+    // The licensing decision lives here so no other layer can misuse a source.
+    const registry = createRegistry(
+      [stub('setlistfm', false, async () => []), stub('musicbrainz', true, async () => [])],
+      { commercialBuild: true },
+    );
+    expect(registry.map((s) => s.id)).toEqual(['musicbrainz']);
+  });
+
+  it('honours an explicit ordering', () => {
+    const registry = createRegistry(
+      [stub('setlistfm', false, async () => []), stub('musicbrainz', true, async () => [])],
+      { order: ['musicbrainz', 'setlistfm'] },
+    );
+    expect(registry.map((s) => s.id)).toEqual(['musicbrainz', 'setlistfm']);
+  });
+});
+
+describe('searchWithFallback', () => {
+  it('returns the first non-empty result and reports which source answered', async () => {
+    const first = stub('setlistfm', false, async () => [candidate('boygenius')]);
+    const second = vi.fn(async () => []);
+    const { results, source } = await searchWithFallback(
+      [first, stub('musicbrainz', true, second)],
+      { artist: 'boygenius' },
+    );
+    expect(results).toHaveLength(1);
+    expect(source?.id).toBe('setlistfm');
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('falls through when a source returns nothing', async () => {
+    // Sparse sources should hand off rather than report "not found".
+    const { results, source } = await searchWithFallback(
+      [
+        stub('setlistfm', false, async () => []),
+        stub('musicbrainz', true, async () => [candidate('The Doors')]),
+      ],
+      { artist: 'The Doors' },
+    );
+    expect(results).toHaveLength(1);
+    expect(source?.id).toBe('musicbrainz');
+  });
+
+  it('falls through when a source throws', async () => {
+    const { results } = await searchWithFallback(
+      [
+        stub('setlistfm', false, async () => {
+          throw new SourceError('down', 'setlistfm');
+        }),
+        stub('musicbrainz', true, async () => [candidate('The Doors')]),
+      ],
+      { artist: 'The Doors' },
+    );
+    expect(results).toHaveLength(1);
+  });
+
+  it('reports empty rather than failing when all sources are merely empty', async () => {
+    const { results, source } = await searchWithFallback(
+      [stub('a', true, async () => []), stub('b', true, async () => [])],
+      { artist: 'nobody' },
+    );
+    expect(results).toEqual([]);
+    expect(source).toBeNull();
+  });
+
+  it('surfaces the error when every source failed', async () => {
+    await expect(
+      searchWithFallback(
+        [
+          stub('a', true, async () => {
+            throw new SourceError('a down', 'a');
+          }),
+          stub('b', true, async () => {
+            throw new SourceError('b down', 'b');
+          }),
+        ],
+        { artist: 'boygenius' },
+      ),
+    ).rejects.toThrow('b down');
+  });
+
+  it('throws when no sources are enabled', async () => {
+    await expect(searchWithFallback([], { artist: 'x' })).rejects.toThrow(
+      /No lookup sources/,
+    );
+  });
+});
