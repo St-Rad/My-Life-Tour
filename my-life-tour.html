@@ -263,6 +263,14 @@
     <div class="search-panel" style="max-width:540px;margin:0 auto;">
       <h3 style="font-family:'Anton',sans-serif;text-transform:uppercase;margin:0 0 6px;font-size:20px;">Find a show</h3>
       <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--paper-dim);margin-bottom:16px;">Don't remember the date? Look it up, then add it straight to your archive.</div>
+      <div class="field" id="apiKeyField" style="display:none;">
+        <label>Anthropic API key <span style="text-transform:none;letter-spacing:0;">(only needed outside Claude.ai — stored in this browser only)</span></label>
+        <div style="display:flex;gap:8px;">
+          <input type="password" id="apiKeyInput" placeholder="sk-ant-...">
+          <button type="button" class="btn ghost small" id="apiKeySaveBtn" style="flex-shrink:0;">Save</button>
+        </div>
+        <div id="apiKeyStatus" class="search-status"></div>
+      </div>
       <div class="field-row">
         <div class="field"><label>Act</label><input type="text" id="p_artist" placeholder="e.g. boygenius"></div>
         <div class="field"><label>City</label><input type="text" id="p_city" placeholder="e.g. Columbus, OH"></div>
@@ -379,6 +387,34 @@ const COLORWAYS = {
 
 let state = { concerts: [], colorway: 'blackout' };
 
+const IN_SANDBOX = typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function';
+
+if(!IN_SANDBOX){
+  try{
+    const apiKeyField = document.getElementById('apiKeyField');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const apiKeyStatus = document.getElementById('apiKeyStatus');
+    apiKeyField.style.display = 'block';
+    try{
+      const savedKey = localStorage.getItem('mlt_api_key') || '';
+      if(savedKey){ apiKeyInput.value = savedKey; apiKeyStatus.textContent = 'Key saved in this browser.'; }
+    }catch(e){
+      apiKeyStatus.textContent = 'This browser is blocking local storage, so the key can\'t be saved here.';
+    }
+    document.getElementById('apiKeySaveBtn').onclick = ()=>{
+      try{
+        const val = apiKeyInput.value.trim();
+        if(val){ localStorage.setItem('mlt_api_key', val); apiKeyStatus.textContent = 'Key saved — try a search.'; }
+        else { localStorage.removeItem('mlt_api_key'); apiKeyStatus.textContent = 'Key cleared.'; }
+      }catch(e){
+        apiKeyStatus.textContent = 'This browser is blocking local storage, so the key can\'t be saved here.';
+      }
+    };
+  }catch(e){
+    console.error('api key UI init failed', e);
+  }
+}
+
 function setTitleBusy(on){
   const el = document.getElementById('mainTitle');
   if(el) el.classList.toggle('busy', on);
@@ -387,8 +423,13 @@ function setTitleBusy(on){
 async function loadConcerts(){
   setTitleBusy(true);
   try{
-    const res = await window.storage.get('concerts', false);
-    state.concerts = res && res.value ? JSON.parse(res.value) : [];
+    if(IN_SANDBOX){
+      const res = await window.storage.get('concerts', false);
+      state.concerts = res && res.value ? JSON.parse(res.value) : [];
+    } else {
+      const raw = localStorage.getItem('mlt_concerts');
+      state.concerts = raw ? JSON.parse(raw) : [];
+    }
   }catch(e){
     state.concerts = [];
   }
@@ -401,7 +442,11 @@ async function loadConcerts(){
 async function saveConcerts(){
   setTitleBusy(true);
   try{
-    await window.storage.set('concerts', JSON.stringify(state.concerts), false);
+    if(IN_SANDBOX){
+      await window.storage.set('concerts', JSON.stringify(state.concerts), false);
+    } else {
+      localStorage.setItem('mlt_concerts', JSON.stringify(state.concerts));
+    }
   }catch(e){
     console.error('storage save failed', e);
   }
@@ -593,6 +638,14 @@ async function runShowLookup({artistId, cityId, venueId, statusId, resultsId, bu
     statusEl.textContent = 'Enter at least an act or a city to search.';
     return;
   }
+  let apiKey = '';
+  if(!IN_SANDBOX){
+    try{ apiKey = (localStorage.getItem('mlt_api_key')||'').trim(); }catch(e){ apiKey = ''; }
+    if(!apiKey){
+      statusEl.textContent = 'Add your Anthropic API key in the Search tab first — required outside Claude.ai.';
+      return;
+    }
+  }
   const btnEl = document.getElementById(buttonId);
   const originalLabel = btnEl.innerHTML;
   btnEl.disabled = true;
@@ -605,18 +658,27 @@ async function runShowLookup({artistId, cityId, venueId, statusId, resultsId, bu
   const systemPrompt = `You help identify concert dates the user can't remember. Search the web for a show matching the given act, city, and/or venue. Prioritize these reliable sources, in this order of trust: (1) setlist.fm for exact dates and setlists, (2) Pollstar Boxscore or Billboard Boxscore for attendance and sold-out verification, (3) Songkick and Bandsintown for tour date confirmation, (4) Concert Archives for cross-referencing, (5) Wikipedia tour-leg pages for larger/well-documented tours, (6) MildEquator.com ONLY if the act is The Doors — it is a deep fan archive dedicated specifically to that band, with detailed performance history, ticket stubs, and posters, and is not relevant for any other artist, (7) other music news or venue sites only if the above turn up nothing. For each candidate match, also try to find a real photo of a ticket or ticket stub for that specific show — check ticket stub collector sites/forums, eBay or resale listings, Concert Archives (which often hosts user-uploaded ticket photos), fan blog posts, or MildEquator.com for Doors shows. Only include a ticketImageUrl if you found an actual direct image URL in your search results (ending in a common image extension or clearly an image resource) — NEVER guess, construct, or invent a URL; if no real ticket image turns up, leave ticketImageUrl as an empty string. Return ONLY a raw JSON array (no markdown fences, no prose, no explanation) of up to 6 candidate matches, most likely first. Each object must have exactly these keys: "date" (YYYY-MM-DD, best guess if only partial info is available), "artist", "tourName" (empty string if unknown), "venue", "city", "attendance" (number as string, or empty string if unknown), "soldOut" (true, false, or null if unknown), "ticketImageUrl" (empty string if none found), "sourceUrl", "sourceName" (the site name, e.g. "setlist.fm", "Pollstar", "Songkick", "Bandsintown", "Concert Archives", "Wikipedia", "MildEquator.com", or "other"). If you find nothing plausible, return an empty array [].`;
 
   try{
+    const headers = { "Content-Type": "application/json" };
+    if(!IN_SANDBOX){
+      headers["x-api-key"] = apiKey;
+      headers["anthropic-version"] = "2023-06-01";
+      headers["anthropic-dangerous-direct-browser-access"] = "true";
+    }
     const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({
         model: "claude-sonnet-4-6",
-        max_tokens: 1000,
+        max_tokens: 4000,
         system: systemPrompt,
         messages: [{ role: "user", content: query }],
         tools: [{ type: "web_search_20250305", name: "web_search" }]
       })
     });
     const data = await response.json();
+    if(!response.ok){
+      throw new Error((data && data.error && data.error.message) || `HTTP ${response.status}`);
+    }
     const text = (data.content || [])
       .filter(b => b.type === 'text')
       .map(b => b.text)
@@ -650,7 +712,7 @@ async function runShowLookup({artistId, cityId, venueId, statusId, resultsId, bu
       btn.onclick = ()=> onUse(results[btn.dataset.idx]);
     });
   }catch(err){
-    statusEl.textContent = 'Search failed — check your connection and try again, or enter the date manually.';
+    statusEl.textContent = `Search failed (${err.message||'unknown error'}) — try again, or enter the date manually.`;
     resultsEl.innerHTML = `<div class="result-empty"><button type="button" class="btn ghost small" id="retry-${buttonId}">↻ Retry search</button></div>`;
     document.getElementById(`retry-${buttonId}`).onclick = ()=> runShowLookup({artistId, cityId, venueId, statusId, resultsId, buttonId, onUse});
   }finally{
@@ -772,7 +834,7 @@ function shirtSvg(list, side, cw, title){
       <line x1="150" y1="205" x2="290" y2="205" stroke="${cw.accent}" stroke-width="3"/>
       <text x="220" y="240" text-anchor="middle" font-family="JetBrains Mono" font-size="13" fill="${cw.accent}" letter-spacing="2">LIVE ARCHIVE</text>
       <text x="220" y="310" text-anchor="middle" font-family="Anton" font-size="64" fill="${cw.print}">${count}</text>
-      <text x="220" y="332" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="${cw.print}" letter-spacing="3">SHOWS AND COUNTING</text>
+      <text x="220" y="332" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="${cw.print}" letter-spacing="3">${count===1?'SHOW':'SHOWS'} AND COUNTING</text>
     `;
   } else {
     const lines = labelLines(list);
@@ -923,13 +985,13 @@ function renderMerchLab(){
     return;
   }
   if(state.merchType==='poster'){
-    wrap.innerHTML = `<div class="shirt-col poster-col">${posterSvg(list,cw,title)}<p>Poster (${list.length} shows)</p></div>`;
+    wrap.innerHTML = `<div class="shirt-col poster-col">${posterSvg(list,cw,title)}<p>Poster (${list.length} ${list.length===1?'show':'shows'})</p></div>`;
   } else if(state.merchType==='collage'){
-    wrap.innerHTML = `<div class="shirt-col poster-col">${collageSvg(list,cw,title)}<p>Ticket collage (${list.length} shows)</p></div>`;
+    wrap.innerHTML = `<div class="shirt-col poster-col">${collageSvg(list,cw,title)}<p>Ticket collage (${list.length} ${list.length===1?'show':'shows'})</p></div>`;
   } else {
     wrap.innerHTML = `
       <div class="shirt-col">${shirtSvg(list,'front',cw,title)}<p>Front</p></div>
-      <div class="shirt-col">${shirtSvg(list,'back',cw,title)}<p>Back (${list.length} shows)</p></div>
+      <div class="shirt-col">${shirtSvg(list,'back',cw,title)}<p>Back (${list.length} ${list.length===1?'show':'shows'})</p></div>
     `;
   }
 }
