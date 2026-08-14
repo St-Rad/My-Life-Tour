@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ConcertSource, ShowCandidate } from '../types.js';
 import { SourceError } from '../types.js';
-import { createRegistry, searchWithFallback } from './registry.js';
+import { createRegistry, LookupFailure, searchWithFallback } from './registry.js';
 
 function candidate(artist: string): ShowCandidate {
   return {
@@ -103,20 +103,56 @@ describe('searchWithFallback', () => {
     expect(source).toBeNull();
   });
 
-  it('surfaces the error when every source failed', async () => {
-    await expect(
-      searchWithFallback(
-        [
-          stub('a', true, async () => {
-            throw new SourceError('a down', 'a');
-          }),
-          stub('b', true, async () => {
-            throw new SourceError('b down', 'b');
-          }),
-        ],
-        { artist: 'boygenius' },
-      ),
-    ).rejects.toThrow('b down');
+  it('reports every source that failed, not just the last one', async () => {
+    // Keeping only the final error made a total outage look like one source
+    // misbehaving, and hid the fact that earlier sources had been tried.
+    const failing = [
+      stub('setlistfm', false, async () => {
+        throw new SourceError('HTTP 500', 'setlistfm');
+      }),
+      stub('musicbrainz', true, async () => {
+        throw new SourceError('HTTP 503', 'musicbrainz');
+      }),
+    ];
+
+    await expect(searchWithFallback(failing, { artist: 'boygenius' })).rejects.toThrow(
+      /setlistfm: HTTP 500.*musicbrainz: HTTP 503/,
+    );
+  });
+
+  it('carries the individual failures for callers that want to inspect them', async () => {
+    const failing = [
+      stub('setlistfm', false, async () => {
+        throw new SourceError('HTTP 500', 'setlistfm');
+      }),
+      stub('musicbrainz', true, async () => {
+        throw new SourceError('HTTP 503', 'musicbrainz');
+      }),
+    ];
+
+    const error = await searchWithFallback(failing, { artist: 'x' }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(LookupFailure);
+    expect((error as LookupFailure).failures.map((f) => f.source.id)).toEqual([
+      'setlistfm',
+      'musicbrainz',
+    ]);
+  });
+
+  it('still reports a failing source that ran before a source returning nothing', async () => {
+    const error = await searchWithFallback(
+      [
+        stub('setlistfm', false, async () => {
+          throw new SourceError('HTTP 500', 'setlistfm');
+        }),
+        stub('musicbrainz', true, async () => []),
+      ],
+      { artist: 'x' },
+    ).catch((e: unknown) => e);
+
+    // An empty second source must not turn a real first-source outage into
+    // a silent "no matches".
+    expect(error).toBeInstanceOf(LookupFailure);
+    expect((error as LookupFailure).failures).toHaveLength(1);
   });
 
   it('throws when no sources are enabled', async () => {

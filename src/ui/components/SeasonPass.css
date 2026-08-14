@@ -1,0 +1,181 @@
+/*
+  The masthead is itself a ticket: your whole archive as one pass, with every
+  night filed beneath it as a stub. This is the only element carrying the
+  guilloche and the barcode — the stubs stay quiet by comparison.
+*/
+
+.pass {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: stretch;
+  gap: 0;
+  background: var(--pass);
+  color: var(--pass-print);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 34px;
+}
+
+/* Guilloche: the rosette engine-turning on banknotes and real tickets, built
+   from two offset conic sweeps. Low opacity — it should read as texture at a
+   glance and only resolve as pattern up close. */
+.pass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-radial-gradient(
+      circle at 18% 130%,
+      transparent 0 13px,
+      rgba(232, 237, 230, 0.15) 13px 14px
+    ),
+    repeating-radial-gradient(
+      circle at 88% -30%,
+      transparent 0 17px,
+      rgba(196, 54, 42, 0.22) 17px 18px
+    );
+  pointer-events: none;
+}
+
+.pass > * {
+  position: relative;
+}
+
+.pass__main {
+  padding: 30px clamp(20px, 4vw, 38px) 28px;
+}
+
+.pass__eyebrow {
+  font-family: var(--data);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(232, 237, 230, 0.62);
+  margin: 0 0 14px;
+}
+
+.pass__title {
+  font-size: clamp(40px, 8vw, 74px);
+  color: var(--pass-print);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.28em;
+}
+
+/* The one place the thermal red appears at size — it marks the word the
+   product is named for. */
+.pass__title-accent {
+  color: var(--thermal);
+}
+
+.pass__years {
+  font-family: var(--data);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: rgba(232, 237, 230, 0.72);
+  margin: 16px 0 0;
+}
+
+/* The tear line, punched top and bottom the way a real stub is. */
+.pass__perf {
+  width: 1px;
+  background-image: linear-gradient(
+    var(--stock) 50%,
+    transparent 0
+  );
+  background-size: 1px 9px;
+  background-repeat: repeat-y;
+  position: relative;
+}
+
+.pass__perf::before,
+.pass__perf::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: calc(var(--punch) * 2);
+  height: calc(var(--punch) * 2);
+  border-radius: 50%;
+  background: var(--stock);
+  transform: translateX(-50%);
+}
+
+.pass__perf::before {
+  top: calc(var(--punch) * -1);
+}
+
+.pass__perf::after {
+  bottom: calc(var(--punch) * -1);
+}
+
+.pass__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(96px, auto));
+  gap: 18px 30px;
+  align-content: center;
+  padding: 30px clamp(20px, 4vw, 34px);
+  margin: 0;
+}
+
+.pass__stat dt {
+  color: rgba(232, 237, 230, 0.58);
+}
+
+.pass__stat dd {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 125;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+  margin: 5px 0 0;
+  color: var(--pass-print);
+  font-variant-numeric: tabular-nums;
+}
+
+.pass__barcode {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 30px;
+  fill: rgba(232, 237, 230, 0.8);
+  margin-top: 4px;
+}
+
+@media (max-width: 800px) {
+  .pass {
+    grid-template-columns: 1fr;
+  }
+  /* Rotate the tear line to run across the pass rather than down it. */
+  .pass__perf {
+    width: auto;
+    height: 1px;
+    background-image: linear-gradient(90deg, var(--stock) 50%, transparent 0);
+    background-size: 9px 1px;
+    background-repeat: repeat-x;
+  }
+  .pass__perf::before,
+  .pass__perf::after {
+    left: auto;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .pass__perf::before {
+    left: calc(var(--punch) * -1);
+  }
+  .pass__perf::after {
+    right: calc(var(--punch) * -1);
+  }
+  .pass__stats {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px 16px;
+  }
+  .pass__stat dd {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 520px) {
+  .pass__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

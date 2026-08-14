@@ -1,0 +1,78 @@
+.lookup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lookup__actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lookup__status {
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.lookup__status--error {
+  color: var(--thermal);
+}
+
+.lookup__results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.lookup__result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  background: var(--stock-raised);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  /* A hairline in thermal red down the leading edge, echoing the ink on a
+     printed ticket without adding another shape. */
+  border-left: 3px solid var(--thermal);
+}
+
+.lookup__result-info {
+  min-width: 0;
+}
+
+.lookup__result-act {
+  font-weight: 600;
+  margin: 0 0 3px;
+  overflow-wrap: anywhere;
+}
+
+.lookup__result-act span {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.lookup__result-meta {
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.lookup__result-source {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+  .lookup__result {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

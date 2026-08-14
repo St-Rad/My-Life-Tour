@@ -1,0 +1,70 @@
+.tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+}
+
+.tabs__list {
+  display: flex;
+  gap: 2px;
+}
+
+/* Tabs stay quiet: the pass and the stubs are the loud elements, and a third
+   competing treatment would flatten both. */
+.tab {
+  font-family: var(--data);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 9px 15px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.tab:hover:not(.is-active) {
+  color: var(--ink);
+}
+
+.tab.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--thermal);
+}
+
+.banner {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--stock-raised);
+  border: 1px solid var(--edge);
+  color: var(--ink-soft);
+  margin: 0 0 20px;
+}
+
+.banner--error {
+  border-color: var(--thermal);
+  color: var(--thermal);
+}
+
+.search-tab {
+  max-width: 560px;
+}
+
+.search-tab__intro {
+  margin-bottom: 22px;
+}
+
+.search-tab__intro h2 {
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.search-tab__intro p {
+  color: var(--ink-soft);
+  margin: 0;
+  max-width: 52ch;
+}

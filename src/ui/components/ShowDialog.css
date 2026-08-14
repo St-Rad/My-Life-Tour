@@ -1,0 +1,144 @@
+.dialog {
+  padding: 0;
+  border: 1px solid var(--ink-soft);
+  border-radius: 6px;
+  background: var(--stock);
+  color: var(--ink);
+  max-width: 560px;
+  width: calc(100vw - 32px);
+  max-height: 88vh;
+  overflow: hidden;
+}
+
+.dialog::backdrop {
+  background: rgba(22, 35, 59, 0.46);
+}
+
+.dialog__form {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+}
+
+.dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.dialog__head h2 {
+  font-size: 25px;
+}
+
+.dialog__close {
+  background: none;
+  border: none;
+  color: var(--ink-soft);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--radius);
+}
+
+.dialog__close:hover {
+  color: var(--ink);
+}
+
+.dialog__body {
+  padding: 20px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dialog__lookup-toggle {
+  align-self: flex-start;
+}
+
+/* The lookup reads as a slip tucked into the form, not another form. */
+.dialog__lookup {
+  border: 1px dashed var(--edge);
+  border-radius: var(--radius);
+  padding: 15px;
+  background: var(--stock-sunk);
+}
+
+.dialog__soldout {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.dialog__soldout legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.dialog__choices {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.dialog__image {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dialog__image img {
+  width: 116px;
+  height: 78px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid var(--edge);
+  display: block;
+}
+
+.dialog__upload {
+  display: block;
+  flex: 1;
+  border: 1px dashed var(--edge);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--stock-raised);
+}
+
+.dialog__upload:hover {
+  border-color: var(--ink-soft);
+}
+
+.dialog__upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dialog__upload:focus-within {
+  outline: 2px solid var(--thermal);
+  outline-offset: 2px;
+}
+
+.dialog__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--edge);
+  background: var(--stock-raised);
+}
+
+.dialog__foot-right {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}

@@ -77,23 +77,27 @@ export class MusicBrainzSource implements ConcertSource {
         ...(signal ? { signal } : {}),
       });
     } catch (cause) {
-      throw new SourceError('Could not reach the lookup service.', this.id, cause);
+      throw new SourceError(`could not reach the ${this.name} proxy`, this.id, cause);
     }
 
     if (response.status === 404) return [];
     if (!response.ok) {
-      throw new SourceError(
-        `MusicBrainz lookup failed (HTTP ${response.status}).`,
-        this.id,
-      );
+      throw new SourceError(`HTTP ${response.status}`, this.id);
     }
 
     const data = (await response.json()) as MbSearchResponse;
     const retrievedAt = new Date().toISOString();
 
     return (data.events ?? []).map((event): ShowCandidate => {
-      const performer = event.relations?.find((r) => r.artist)?.artist?.name ?? '';
-      const placeRel = event.relations?.find((r) => r.place)?.place;
+      // Events carry several artist relations — "main performer", "support
+      // act", and so on. Taking the first one billed a support slot as the
+      // headliner, so prefer the main performer and only then fall back.
+      const relations = event.relations ?? [];
+      const performer =
+        relations.find((r) => r.type === 'main performer' && r.artist)?.artist?.name ??
+        relations.find((r) => r.artist)?.artist?.name ??
+        '';
+      const placeRel = relations.find((r) => r.place)?.place;
       return {
         date: toIsoDate(event['life-span']?.begin),
         artist: performer || (query.artist ?? ''),

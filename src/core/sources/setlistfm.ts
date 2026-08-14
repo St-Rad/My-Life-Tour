@@ -89,17 +89,14 @@ export class SetlistFmSource implements ConcertSource {
         ...(signal ? { signal } : {}),
       });
     } catch (cause) {
-      throw new SourceError('Could not reach the lookup service.', this.id, cause);
+      throw new SourceError(`could not reach the ${this.name} proxy`, this.id, cause);
     }
 
     // A 404 here means "no setlists matched", which is a normal empty result
     // rather than a failure worth surfacing as an error.
     if (response.status === 404) return [];
     if (!response.ok) {
-      throw new SourceError(
-        `setlist.fm lookup failed (HTTP ${response.status}).`,
-        this.id,
-      );
+      throw new SourceError(`HTTP ${response.status}`, this.id);
     }
 
     const data = (await response.json()) as SetlistFmResponse;

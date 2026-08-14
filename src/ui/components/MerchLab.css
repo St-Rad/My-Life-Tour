@@ -1,0 +1,135 @@
+.lab {
+  display: grid;
+  grid-template-columns: 264px 1fr;
+  gap: 30px;
+  align-items: start;
+}
+
+.lab__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: var(--stock-raised);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  position: sticky;
+  top: 20px;
+}
+
+.lab__group {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.lab__group legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.lab__segmented {
+  display: flex;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.lab__segment {
+  flex: 1;
+  font-family: var(--data);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 9px 4px;
+  background: var(--stock);
+  color: var(--ink-soft);
+  border: none;
+  border-right: 1px solid var(--edge);
+  cursor: pointer;
+}
+
+.lab__segment:last-child {
+  border-right: none;
+}
+
+.lab__segment.is-active {
+  background: var(--ink);
+  color: var(--stock-raised);
+}
+
+.lab__segment:hover:not(.is-active) {
+  background: var(--stock-sunk);
+  color: var(--ink);
+}
+
+.lab__swatches {
+  display: flex;
+  gap: 10px;
+}
+
+/* The swatch shows the garment with its print colour as an inset dot, so the
+   pairing is visible rather than just the shirt colour. */
+.lab__swatch {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  outline-offset: 3px;
+}
+
+.lab__swatch span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: block;
+}
+
+.lab__swatch.is-active {
+  box-shadow: 0 0 0 2px var(--stock-raised), 0 0 0 4px var(--thermal);
+}
+
+.lab__stage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 26px;
+  justify-content: center;
+}
+
+.lab__panel {
+  margin: 0;
+  text-align: center;
+  flex: 1 1 300px;
+  max-width: 340px;
+}
+
+.lab__panel--poster,
+.lab__panel--collage {
+  max-width: 520px;
+  flex-basis: 100%;
+}
+
+.lab__art svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 3px;
+}
+
+.lab__panel figcaption {
+  margin-top: 10px;
+  display: block;
+}
+
+@media (max-width: 860px) {
+  .lab {
+    grid-template-columns: 1fr;
+  }
+  .lab__controls {
+    position: static;
+  }
+}

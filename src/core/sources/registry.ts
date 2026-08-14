@@ -52,7 +52,7 @@ export async function searchWithFallback(
     throw new SourceError('No lookup sources are enabled in this build.', 'registry');
   }
 
-  let lastError: unknown = null;
+  const failures: { source: ConcertSource; error: unknown }[] = [];
   for (const source of registry) {
     try {
       const results = await source.search(query, signal);
@@ -60,11 +60,32 @@ export async function searchWithFallback(
     } catch (err) {
       // A dead source should not mask a live one further down the list.
       if (err instanceof DOMException && err.name === 'AbortError') throw err;
-      lastError = err;
+      failures.push({ source, error: err });
     }
   }
 
   // Every source was reachable and simply had nothing.
-  if (lastError === null) return { results: [], source: null };
-  throw lastError;
+  if (failures.length === 0) return { results: [], source: null };
+
+  // Report every failure, not just the last one. Keeping only the final error
+  // made a total outage look like a single source misbehaving, and hid the
+  // fact that the earlier sources had been tried at all.
+  throw new LookupFailure(failures);
+}
+
+/** Raised when every configured source failed, carrying each one's reason. */
+export class LookupFailure extends Error {
+  readonly failures: readonly { source: ConcertSource; error: unknown }[];
+
+  constructor(failures: { source: ConcertSource; error: unknown }[]) {
+    const detail = failures
+      .map(({ source, error }) => {
+        const reason = error instanceof Error ? error.message : 'unknown error';
+        return `${source.name}: ${reason}`;
+      })
+      .join(' · ');
+    super(`All lookup sources failed — ${detail}`);
+    this.name = 'LookupFailure';
+    this.failures = failures;
+  }
 }

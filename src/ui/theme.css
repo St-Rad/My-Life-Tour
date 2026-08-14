@@ -1,0 +1,239 @@
+/*
+  Ticket security paper.
+
+  The palette is taken from real ticket stock rather than from a UI template:
+  pale anti-counterfeit mint, intaglio navy, and thermal-printer red. v1 used
+  near-black with acid green, which is the look most generated interfaces land
+  on regardless of what they are for.
+*/
+
+:root {
+  --stock: #dde3dc;
+  --stock-raised: #eaeee8;
+  --stock-sunk: #d2d9d1;
+  --ink: #16233b;
+  --ink-soft: #5a6779;
+  --ink-faint: #8a93a5;
+  --thermal: #c4362a;
+  --pass: #1b2a4a;
+  --pass-print: #e8ede6;
+  --edge: #c3ccc1;
+
+  --display: 'Archivo', system-ui, sans-serif;
+  --body: 'DM Sans', system-ui, sans-serif;
+  --data: 'DM Mono', ui-monospace, monospace;
+
+  /* Perforation radius, shared by the punch-outs and the tear line. */
+  --punch: 11px;
+
+  --gutter: clamp(16px, 4vw, 32px);
+  --radius: 4px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--stock);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.5;
+  /* Microprint texture: a barely-there diagonal hatch, the way security paper
+     reads at arm's length. Kept under 3% so it never fights the content. */
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(22, 35, 59, 0.022) 0 1px,
+    transparent 1px 7px
+  );
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 125;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.94;
+  margin: 0;
+}
+
+/* --- shared primitives --------------------------------------------- */
+
+.label {
+  font-family: var(--data);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.data {
+  font-family: var(--data);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--gutter) var(--gutter) 72px;
+}
+
+/* --- buttons -------------------------------------------------------- */
+
+.btn {
+  font-family: var(--data);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 10px 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--stock-raised);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.08s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--pass);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn--quiet {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--edge);
+}
+
+.btn--quiet:hover:not(:disabled) {
+  background: var(--stock-raised);
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+
+.btn--danger {
+  background: transparent;
+  border-color: var(--thermal);
+  color: var(--thermal);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: var(--thermal);
+  color: var(--stock-raised);
+}
+
+.btn--small {
+  padding: 6px 11px;
+  font-size: 10px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--thermal);
+  outline-offset: 2px;
+}
+
+/* --- fields --------------------------------------------------------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field input,
+.field select,
+.field textarea {
+  font-family: var(--body);
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--stock-raised);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: 9px 11px;
+  width: 100%;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--ink-soft);
+}
+
+.field textarea {
+  font-family: var(--data);
+  font-size: 12px;
+  min-height: 84px;
+  resize: vertical;
+}
+
+.field--invalid input {
+  border-color: var(--thermal);
+}
+
+.field__error {
+  font-family: var(--data);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--thermal);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.checkline {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--data);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.checkline input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--thermal);
+}
+
+@media (max-width: 640px) {
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+  /* 16px is the threshold below which iOS zooms the viewport on focus. */
+  .field input,
+  .field select,
+  .field textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
