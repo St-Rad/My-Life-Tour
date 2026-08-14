@@ -108,6 +108,43 @@ describe('renderMerch', () => {
     }
   });
 
+  it('keeps the shirt artwork inside the garment outline', () => {
+    // v1's path ran to y=-10, outside its own viewBox, so the collar was
+    // clipped. Every drawn coordinate must now sit within the canvas.
+    const svg = renderMerch(archive, baseOptions).panels[0]!.svg;
+    const viewBox = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
+    const [, w, h] = viewBox!.map(Number) as [number, number, number];
+
+    const ys = [...svg.matchAll(/\sy="(-?[\d.]+)"/g)].map((m) => Number(m[1]));
+    const xs = [...svg.matchAll(/\sx="(-?[\d.]+)"/g)].map((m) => Number(m[1]));
+    const pathCoords = [...svg.matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)];
+
+    expect(Math.min(...ys, ...pathCoords.map((m) => Number(m[2])))).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...ys, ...pathCoords.map((m) => Number(m[2])))).toBeLessThanOrEqual(h);
+    expect(Math.min(...xs, ...pathCoords.map((m) => Number(m[1])))).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...xs, ...pathCoords.map((m) => Number(m[1])))).toBeLessThanOrEqual(w);
+  });
+
+  it('caps the back list and marks the remainder instead of running past the hem', () => {
+    const many = Array.from({ length: 40 }, (_, i) =>
+      show({ artist: `Act ${i}`, date: `19${70 + i}-06-01`, city: 'Austin, TX' }),
+    );
+    const back = renderMerch(many, baseOptions).panels[1]!.svg;
+    const rows = [...back.matchAll(/letter-spacing="0\.5"/g)].length;
+
+    expect(rows).toBeLessThanOrEqual(18);
+    expect(back).toContain('more');
+  });
+
+  it('gives the shirt a realistic width-to-length ratio', () => {
+    // v1's body was 220 wide by 375 long (0.59), which reads as a tunic.
+    const svg = renderMerch(archive, baseOptions).panels[0]!.svg;
+    const body = /L(\d+),404 L(\d+),404/.exec(svg);
+    expect(body).not.toBeNull();
+    const width = Math.abs(Number(body![1]) - Number(body![2]));
+    expect(width / (404 - 64)).toBeGreaterThan(0.65);
+  });
+
   it('escapes markup in user-supplied text', () => {
     const result = renderMerch(archive, { ...baseOptions, title: '<script>x</script>' });
     expect(result.panels[0]?.svg).not.toContain('<script>');

@@ -3,32 +3,60 @@ import { escapeText } from './svg.js';
 import { DISPLAY_FONT, MONO_FONT } from './types.js';
 import type { ConcertList, MerchOptions } from './types.js';
 
-const SHIRT_BODY =
-  'M110,40 L110,15 Q150,-10 220,-10 Q290,-10 330,15 L330,40 ' +
-  'L400,80 L370,150 L330,125 L330,500 L110,500 L110,125 L70,150 L40,80 Z';
+/*
+  Garment outline, traced clockwise from the left shoulder.
 
-const MAX_BACK_LINES = 26;
+  v1's path ran to y=-10 — above the top of its own viewBox — so the collar was
+  sliced flat, and its body was 220 wide by 375 long (0.59), which reads as a
+  tunic. A real tee is about 0.70: this body is 240 by 340.
+
+  Bounds are x 32..408 and y 52..404 inside a 440x460 viewBox, which centres the
+  garment horizontally with even margins.
+*/
+const SHIRT_BODY = [
+  'M100,64', // left shoulder
+  'L178,52', // shoulder seam to neck
+  'Q220,90 262,52', // neckline
+  'L340,64', // right shoulder
+  'L408,100', // right sleeve, outer top
+  'L386,176', // right cuff
+  'L340,158', // right underarm
+  'L340,404', // right side to hem
+  'L100,404', // hem
+  'L100,158', // left side up to underarm
+  'L54,176', // left cuff
+  'L32,100', // left sleeve, outer top
+  'Z',
+].join(' ');
+
+const VIEWBOX = { w: 440, h: 460 };
+
+/** The back list is capped to what actually fits between the shoulders and the
+ *  hem. v1 allowed 26 lines, which ran off the bottom of the garment. */
+const MAX_BACK_LINES = 18;
 
 export type ShirtSide = 'front' | 'back';
 
+/* The print block is centred in the chest panel (y 64..404), not floated near
+   the collar the way v1 left it. */
 function frontArt(showCount: number, options: MerchOptions): string {
   const { colorway: cw, title } = options;
   return `
-    <text x="220" y="180" text-anchor="middle" font-family="${DISPLAY_FONT}" font-size="34" fill="${cw.print}" letter-spacing="1">${escapeText(title)}</text>
-    <line x1="150" y1="205" x2="290" y2="205" stroke="${cw.accent}" stroke-width="3"/>
-    <text x="220" y="240" text-anchor="middle" font-family="${MONO_FONT}" font-size="13" fill="${cw.accent}" letter-spacing="2">LIVE ARCHIVE</text>
-    <text x="220" y="310" text-anchor="middle" font-family="${DISPLAY_FONT}" font-size="64" fill="${cw.print}">${showCount}</text>
-    <text x="220" y="332" text-anchor="middle" font-family="${MONO_FONT}" font-size="11" fill="${cw.print}" letter-spacing="3">${showCount === 1 ? 'SHOW' : 'SHOWS'} AND COUNTING</text>`;
+    <text x="220" y="164" text-anchor="middle" font-family="${DISPLAY_FONT}" font-size="30" fill="${cw.print}" letter-spacing="0.5">${escapeText(title)}</text>
+    <line x1="160" y1="184" x2="280" y2="184" stroke="${cw.accent}" stroke-width="3"/>
+    <text x="220" y="212" text-anchor="middle" font-family="${MONO_FONT}" font-size="12" fill="${cw.accent}" letter-spacing="2">LIVE ARCHIVE</text>
+    <text x="220" y="292" text-anchor="middle" font-family="${DISPLAY_FONT}" font-size="60" fill="${cw.print}">${showCount}</text>
+    <text x="220" y="316" text-anchor="middle" font-family="${MONO_FONT}" font-size="10" fill="${cw.print}" letter-spacing="3">${showCount === 1 ? 'SHOW' : 'SHOWS'} AND COUNTING</text>`;
 }
 
 function backArt(concerts: ConcertList, options: MerchOptions): string {
   const { colorway: cw } = options;
   const lines = labelLines(concerts, options.labelFormat);
   const shown = lines.slice(0, MAX_BACK_LINES);
-  const dense = shown.length > 18;
-  const lineHeight = dense ? 13 : 15.5;
-  const fontSize = dense ? 9.5 : 10.5;
-  const startY = 130;
+  const dense = shown.length > 13;
+  const lineHeight = dense ? 12.5 : 15;
+  const fontSize = dense ? 9 : 10.5;
+  const startY = 162;
 
   const rows = shown
     .map(
@@ -44,8 +72,8 @@ function backArt(concerts: ConcertList, options: MerchOptions): string {
       : '';
 
   return `
-    <text x="220" y="70" text-anchor="middle" font-family="${DISPLAY_FONT}" font-size="20" fill="${cw.accent}" letter-spacing="2">TOUR DATES</text>
-    <line x1="150" y1="85" x2="290" y2="85" stroke="${cw.print}" stroke-width="1.5" opacity="0.5"/>
+    <text x="220" y="126" text-anchor="middle" font-family="${DISPLAY_FONT}" font-size="19" fill="${cw.accent}" letter-spacing="2">TOUR DATES</text>
+    <line x1="158" y1="140" x2="282" y2="140" stroke="${cw.print}" stroke-width="1.5" opacity="0.5"/>
     ${rows}${overflow}`;
 }
 
@@ -66,8 +94,8 @@ export function shirtSvg(
   const { colorway: cw } = options;
   const art = side === 'front' ? frontArt(totalShowCount, options) : backArt(concerts, options);
 
-  return `<svg viewBox="0 0 440 520" xmlns="http://www.w3.org/2000/svg">
-  <path d="${SHIRT_BODY}" fill="${cw.garment}" stroke="${cw.stroke}" stroke-width="2"/>
+  return `<svg viewBox="0 0 ${VIEWBOX.w} ${VIEWBOX.h}" xmlns="http://www.w3.org/2000/svg">
+  <path d="${SHIRT_BODY}" fill="${cw.garment}" stroke="${cw.stroke}" stroke-width="2" stroke-linejoin="round"/>
   <g>${art}</g>
 </svg>`;
 }
@@ -83,9 +111,13 @@ export function shirtSheetSvg(
       .replace(/^<svg[^>]*>/, '')
       .replace(/<\/svg>$/, '');
 
-  return `<svg viewBox="0 0 920 520" xmlns="http://www.w3.org/2000/svg">
-  <rect width="920" height="520" fill="${options.colorway.garment}"/>
+  // Two garments side by side with a shared margin. The ground is the print
+  // colour rather than the garment colour — filling it with the garment made
+  // a bone shirt vanish into its own background.
+  const sheetW = VIEWBOX.w * 2 + 60;
+  return `<svg viewBox="0 0 ${sheetW} ${VIEWBOX.h}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${sheetW}" height="${VIEWBOX.h}" fill="${options.colorway.print}"/>
   <g transform="translate(20,0)">${inner('front')}</g>
-  <g transform="translate(480,0)">${inner('back')}</g>
+  <g transform="translate(${VIEWBOX.w + 40},0)">${inner('back')}</g>
 </svg>`;
 }
