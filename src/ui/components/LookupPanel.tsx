@@ -25,30 +25,55 @@ export function LookupPanel({ lookup, initial, onUse, onCancel }: LookupPanelPro
 
   const searching = lookup.state.status === 'searching';
 
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
+  const runSearch = () => {
+    if (searching) return;
     void lookup.run({ artist, city, venue });
   };
 
+  // Enter still searches, but this panel is deliberately not a <form>: it is
+  // rendered inside the show dialog's form, and nested forms are invalid HTML —
+  // the browser drops the inner one and the submit hits the dialog instead.
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      runSearch();
+    }
+  };
+
   return (
-    <form className="lookup" onSubmit={submit}>
+    <div className="lookup">
       <div className="field-row">
         <label className="field">
           <span className="label">Act</span>
-          <input value={artist} onChange={(e) => setArtist(e.target.value)} placeholder="boygenius" />
+          <input
+            value={artist}
+            onChange={(e) => setArtist(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder="boygenius"
+          />
         </label>
         <label className="field">
           <span className="label">City</span>
-          <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Columbus, OH" />
+          <input
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder="Columbus, OH"
+          />
         </label>
       </div>
       <label className="field">
         <span className="label">Venue — optional, narrows the search</span>
-        <input value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="Nationwide Arena" />
+        <input
+          value={venue}
+          onChange={(e) => setVenue(e.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder="Nationwide Arena"
+        />
       </label>
 
       <div className="lookup__actions">
-        <button type="submit" className="btn" disabled={searching}>
+        <button type="button" className="btn btn--pulse" onClick={runSearch} disabled={searching}>
           {searching ? 'Searching…' : 'Search concert databases'}
         </button>
         {onCancel && (
@@ -59,7 +84,7 @@ export function LookupPanel({ lookup, initial, onUse, onCancel }: LookupPanelPro
       </div>
 
       <LookupResults lookup={lookup} onUse={onUse} />
-    </form>
+    </div>
   );
 }
 

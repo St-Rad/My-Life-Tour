@@ -312,7 +312,7 @@ export function ShowDialog({
             <button type="button" className="btn btn--quiet" onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="btn">
+            <button type="submit" className="btn btn--go">
               {editing ? 'Save changes' : 'Add to archive'}
             </button>
           </div>

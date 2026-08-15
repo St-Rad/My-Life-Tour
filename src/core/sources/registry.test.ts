@@ -155,6 +155,42 @@ describe('searchWithFallback', () => {
     expect((error as LookupFailure).failures).toHaveLength(1);
   });
 
+  it('does not call it a total outage when a reachable source simply had nothing', async () => {
+    // "All lookup sources failed — setlist.fm: HTTP 503" was untrue whenever
+    // MusicBrainz had answered and merely held no match for the query.
+    const error = (await searchWithFallback(
+      [
+        stub('setlistfm', false, async () => {
+          throw new SourceError('HTTP 503', 'setlistfm');
+        }),
+        stub('musicbrainz', true, async () => []),
+      ],
+      { artist: 'x' },
+    ).catch((e: unknown) => e)) as LookupFailure;
+
+    expect(error.partial).toBe(true);
+    expect(error.answered.map((s) => s.id)).toEqual(['musicbrainz']);
+    expect(error.message).not.toMatch(/All lookup sources failed/);
+    expect(error.message).toMatch(/No match on musicbrainz/i);
+  });
+
+  it('still calls it a total outage when nothing answered', async () => {
+    const error = (await searchWithFallback(
+      [
+        stub('setlistfm', false, async () => {
+          throw new SourceError('HTTP 500', 'setlistfm');
+        }),
+        stub('musicbrainz', true, async () => {
+          throw new SourceError('HTTP 503', 'musicbrainz');
+        }),
+      ],
+      { artist: 'x' },
+    ).catch((e: unknown) => e)) as LookupFailure;
+
+    expect(error.partial).toBe(false);
+    expect(error.message).toMatch(/All lookup sources failed/);
+  });
+
   it('throws when no sources are enabled', async () => {
     await expect(searchWithFallback([], { artist: 'x' })).rejects.toThrow(
       /No lookup sources/,

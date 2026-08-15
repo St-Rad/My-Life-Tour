@@ -74,11 +74,6 @@ export function App({ store, images }: { store: ConcertStore; images: ImageStore
             </button>
           ))}
         </div>
-        {tab === 'archive' && (
-          <button type="button" className="btn" onClick={openNew}>
-            Log a show
-          </button>
-        )}
       </nav>
 
       {archive.error && (
@@ -98,7 +93,7 @@ export function App({ store, images }: { store: ConcertStore; images: ImageStore
                 Log the first show you remember. Every one you add gets a number, in the order you
                 saw them.
               </p>
-              <button type="button" className="btn" onClick={openNew}>
+              <button type="button" className="btn btn--pop" onClick={openNew}>
                 Log a show
               </button>
             </div>
