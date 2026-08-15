@@ -31,8 +31,10 @@ export function App({ store, images }: { store: ConcertStore; images: ImageStore
   const [editing, setEditing] = useState<Concert | null>(null);
   const [prefill, setPrefill] = useState<Concert | null>(null);
 
-  const newest = useMemo(
-    () => [...archive.concerts].sort((a, b) => compareByDate(b.date, a.date)),
+  // Chronological, oldest first, so the grid reads in the same direction as the
+  // serial numbers printed on the stubs. Entry order is not show order.
+  const chronological = useMemo(
+    () => [...archive.concerts].sort((a, b) => compareByDate(a.date, b.date)),
     [archive.concerts],
   );
 
@@ -74,6 +76,11 @@ export function App({ store, images }: { store: ConcertStore; images: ImageStore
             </button>
           ))}
         </div>
+        {/* An action, not a tab, so it sits outside the tablist rather than
+            inside it — a button among tabs breaks the role. */}
+        <button type="button" className="btn btn--pop" onClick={openNew}>
+          Log a show
+        </button>
       </nav>
 
       {archive.error && (
@@ -99,7 +106,7 @@ export function App({ store, images }: { store: ConcertStore; images: ImageStore
             </div>
           ) : (
             <div className="stub-grid">
-              {newest.map((concert, i) => (
+              {chronological.map((concert, i) => (
                 <div key={concert.id} style={{ animationDelay: `${Math.min(i, 12) * 34}ms` }}>
                   <Stub
                     concert={concert}

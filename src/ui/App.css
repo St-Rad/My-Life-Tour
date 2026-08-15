@@ -1,8 +1,8 @@
 .tabs {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: flex-start;
+  gap: 10px;
   flex-wrap: wrap;
   margin-bottom: 26px;
 }

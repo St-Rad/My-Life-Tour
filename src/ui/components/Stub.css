@@ -1,7 +1,14 @@
 .stub-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
-  gap: 22px;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 14px;
+}
+
+/* Zooming the card rather than rewriting every length keeps the stub's
+   proportions — type, padding, art, and punch-outs all scale together, which
+   piecemeal font-size changes would not do. */
+.stub {
+  zoom: 0.625;
 }
 
 .stub {
